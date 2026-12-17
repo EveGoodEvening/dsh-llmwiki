@@ -2,9 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- Add DSH `0.3.x` peer support (`>=0.3.0-rc.3 <0.4.0-0`) on the five DSH service peers and Cordis `>=4.2.1 <4.3.0-0`, retaining every existing peer clause. npm's strict semver accepts `0.3.0-rc.3` and later `0.3.0-*` prereleases through the new range without an extra exact entry. Add a native-dependency `0.3.0-rc.3` packed-profile lifecycle row with strict standalone peer/type and physical-peer identity checks.
+
 ### Changed
 
-- Remove redundant js-yaml, brace-expansion, source-map-js, and Vite overrides now that patched releases resolve under the seven-day release-age policy. Retain the Zod security override and the DeepSeek release-age exemption.
+- Upgrade the root development baseline to DSH `0.3.0-rc.3`, Cordis `4.2.1`, Loader `1.2.1`, Schemastery `3.20.1`, and `node-addon-require-builtin` `0.1.10`. Replace the retired `dsh-tool-executor-native` with the `dsh-tool-registry-native` root registry, mount the `dsh-session-data-persisted` and `dsh-session-projection` services that DSH `0.3` `systemPrompt` requires, and migrate tests and smoke from `ctx.tools.schemas()` and `@deepseek-ai/dsh-llm/brand` to `ctx.tools.getAll()` and the `@deepseek-ai/dsh-llm` root export. The packed-profile probe supports both the legacy and the DSH `0.3` tool APIs. Published plugin code is unchanged.
+- Pin CI workflows to Node `24.22.3`, which DSH `0.3.0-rc.3` requires (`^24.22.3 || >=26.13.1`); the plugin's own Node engine is unchanged.
+- Remove the root Zod override: DSH `0.3.0-rc.3` pins patched Zod `4.6.6` itself. Re-resolve Vite `8.4.2` and cross-spawn `7.1.2` within existing ranges to clear new high/critical development-tooling advisories.
+- Remove redundant js-yaml, brace-expansion, source-map-js, and Vite overrides now that patched releases resolve under the seven-day release-age policy. Retain the DeepSeek release-age exemption.
 - Move the packed demo's archive and installed-workspace paths from `/tmp` to `/var/tmp` so large temporary dependencies need not occupy RAM-backed storage. Align runner, profile-installation, and cleanup commands, and document checking the backing filesystem and cleaning up after use.
 
 ## [0.0.6] - 2026-11-07
