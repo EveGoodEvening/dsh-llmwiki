@@ -937,7 +937,7 @@ describe('built package contract', () => {
     const profileName = 'c21-policy'
     const profileRoot = join(dshHome, 'profiles', profileName)
     const fixtureRoot = join(process.cwd(), 'tests', 'fixtures', 'agent-smoke', 'runner')
-    const expectedLockHash = '083dc1d4337fd0330f7500eb8a9b7287336ba14604cd68eded860b643d232cc0'
+    const expectedLockHash = '1d1c7f81c3b6147595908524061cac7bb704026f05cad2141d474dbb89cfa536'
 
     await Promise.all(['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'].map(name => cp(join(fixtureRoot, name), join(runnerRoot, name))))
     const lockPath = join(runnerRoot, 'pnpm-lock.yaml')
