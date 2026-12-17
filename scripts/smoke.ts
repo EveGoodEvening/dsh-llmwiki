@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
-import { ToolCallId } from '@deepseek-ai/dsh-llm/brand'
+import { ToolCallId } from '@deepseek-ai/dsh-llm'
+import SessionData from '@deepseek-ai/dsh-session-data-persisted'
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import type * as BuiltLlmWiki from '../src/index.ts'
 
@@ -45,9 +47,11 @@ try {
   temporary = await mkdtemp(join(tmpdir(), 'dsh-llmwiki-smoke-'))
   const root = join(temporary, '.llmwiki')
   for (const mount of [
+    () => ctx.plugin(SessionData),
+    () => ctx.plugin(SessionProjections),
     () => ctx.plugin(SystemPrompt, {}),
     () => ctx.plugin(ToolRuntime),
-    () => ctx.plugin(NativeToolExecutor),
+    () => ctx.plugin(NativeToolRegistry),
     () => ctx.plugin(CommandRuntime),
   ]) {
     const fiber = mount()
@@ -58,7 +62,7 @@ try {
   fibers.push(wikiFiber)
   await wikiFiber.await()
 
-  assert(JSON.stringify(ctx.tools.schemas().map(schema => schema.name)) === JSON.stringify(TOOL_NAMES), 'all llmwiki tools register in stable order')
+  assert(JSON.stringify(ctx.tools.getAll().map(schema => schema.name)) === JSON.stringify(TOOL_NAMES), 'all llmwiki tools register in stable order')
   const signal = new AbortController().signal
   const callTool = async (name: string, argumentsValue: unknown) => {
     const id = ToolCallId(`smoke-${name}`)
@@ -168,7 +172,7 @@ try {
   await wikiFiber.dispose()
   fibers.pop()
   assert(ctx.llmwiki === undefined, 'llmwiki service registration removed after disposal')
-  assert(!ctx.tools.schemas().some(schema => schema.name.startsWith('llmwiki_')), 'llmwiki tool registrations removed after disposal')
+  assert(!ctx.tools.getAll().some(schema => schema.name.startsWith('llmwiki_')), 'llmwiki tool registrations removed after disposal')
   assert(!ctx.commands.list(agent).some(entry => entry.name === 'wiki'), 'llmwiki command registration removed after disposal')
   assert(!(await ctx.systemPrompt.assemble()).sections.some(section => section.name === 'tool:llmwiki'), 'llmwiki prompt registration removed after disposal')
 

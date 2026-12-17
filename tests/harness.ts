@@ -6,9 +6,11 @@ import { Context } from '@deepseek-ai/cordis'
 import type { Fiber } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
-import { ToolCallId } from '@deepseek-ai/dsh-llm/brand'
+import { ToolCallId } from '@deepseek-ai/dsh-llm'
+import SessionData from '@deepseek-ai/dsh-session-data-persisted'
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import type { ToolBatchInput } from '@deepseek-ai/dsh-tools'
 import 'node-addon-require-builtin'
@@ -139,9 +141,11 @@ export async function createCordisHarness(options: { root?: string; loaderBaseUr
 export async function mountRuntimeServices(harness: RuntimeHarness): Promise<void> {
   const fibers = harness.fibers as Fiber[]
   for (const mount of [
+    () => harness.ctx.plugin(SessionData),
+    () => harness.ctx.plugin(SessionProjections),
     () => harness.ctx.plugin(SystemPrompt, {}),
     () => harness.ctx.plugin(ToolRuntime),
-    () => harness.ctx.plugin(NativeToolExecutor),
+    () => harness.ctx.plugin(NativeToolRegistry),
     () => harness.ctx.plugin(CommandRuntime),
   ]) {
     const fiber = mount()

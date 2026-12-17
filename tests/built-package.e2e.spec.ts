@@ -81,6 +81,7 @@ const profileCases: { dshVersion: string; pinnedVersion?: (typeof PINNED_DSH_VER
     { dshVersion: '0.2.1-rc.2' },
     { dshVersion: '0.2.1-rc.5' },
     { dshVersion: '0.2.2-rc.1' },
+    { dshVersion: '0.3.0-rc.3' },
   ]
   : [{ dshVersion: compatibilityDshVersion }]
 
@@ -648,27 +649,33 @@ describe('built package contract', () => {
   
     export const name = 'llmwiki-release-enabled-probe'
     export const inject = ['tools', 'commands', 'systemPrompt', 'llmwiki']
-    // DSH 0.2.2+ mounts the tool executor as a sibling plugin; assemble() throws until it activates.
-    const assemblePrompt = async ctx => {
+    // DSH 0.2.2 mounts the tool executor, and DSH 0.3 the root tool registry, as a sibling plugin;
+    // prompt assembly and tool listing throw until it activates.
+    const whenToolsAvailable = async read => {
       const deadline = Date.now() + 30000
       for (;;) {
         try {
-          return await ctx.systemPrompt.assemble()
+          return await read()
         } catch (error) {
-          if (error?.name !== 'ToolExecutorUnavailableError' || Date.now() > deadline) throw error
+          if ((error?.name !== 'ToolExecutorUnavailableError' && error?.name !== 'ToolRegistryUnavailableError') || Date.now() > deadline) throw error
           await new Promise(resolve => setTimeout(resolve, 100))
         }
       }
     }
+    const assemblePrompt = ctx => whenToolsAvailable(() => ctx.systemPrompt.assemble())
+    // DSH 0.3 replaced schemas() with the selected root's tool definitions.
+    const toolSchemas = ctx => whenToolsAvailable(() => typeof ctx.tools.schemas === 'function' ? ctx.tools.schemas() : ctx.tools.getAll())
     const normalize = value => {
       if (Array.isArray(value)) return value.map(normalize)
       if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([left], [right]) => left.localeCompare(right, 'en')).map(([key, entry]) => [key, normalize(entry)]))
       return value
     }
     export async function apply(ctx, config) {
-      // Hosts with a separate tool executor plugin (DSH 0.2.2+) dispatch raw call batches instead of one typed call.
+      // Hosts with a separate tool executor (DSH 0.2.2) or root registry (DSH 0.3) dispatch raw call batches instead of one typed call.
+      const batched = typeof ctx.tools.setExecutor === 'function' || typeof ctx.tools.setRoot === 'function'
+      if (batched) await toolSchemas(ctx)
       const execute = async (name, args, signal = new AbortController().signal) => {
-        if (typeof ctx.tools.setExecutor !== 'function') return ctx.tools.execute({ callId: 'release-' + name, name, arguments: args, signal })
+        if (!batched) return ctx.tools.execute({ callId: 'release-' + name, name, arguments: args, signal })
         const batch = await ctx.tools.execute({ calls: [{ type: 'tool-call', id: 'release-' + name, name, arguments: JSON.stringify(args) }], signal })
         if (batch.results.length !== 1 || batch.results[0].callId !== 'release-' + name) throw new Error('unexpected tool batch result for ' + name)
         return batch.results[0].result
@@ -764,11 +771,12 @@ describe('built package contract', () => {
         if (!command || command.result.kind !== 'success') throw new Error('command failed: ' + line)
       }
   
-      const toolNames = ctx.tools.schemas().map(schema => schema.name).filter(name => name.startsWith('llmwiki_'))
+      const schemas = await toolSchemas(ctx)
+      const toolNames = schemas.map(schema => schema.name).filter(name => name.startsWith('llmwiki_'))
       const expectedToolNames = ['llmwiki_status', 'llmwiki_add_source', 'llmwiki_list_sources', 'llmwiki_read_source', 'llmwiki_search', 'llmwiki_list_pages', 'llmwiki_read_page', 'llmwiki_upsert_page', 'llmwiki_lint']
       const commandNames = ctx.commands.list(agent).map(command => command.name).filter(name => name === 'wiki').sort()
       if (JSON.stringify(toolNames) !== JSON.stringify(expectedToolNames) || new Set(toolNames).size !== 9 || commandNames.length !== 1) throw new Error('duplicate, missing, or reordered registrations')
-      const catalogSchemas = Object.fromEntries(ctx.tools.schemas().filter(schema => schema.name === 'llmwiki_list_sources' || schema.name === 'llmwiki_list_pages').map(schema => [schema.name, schema]))
+      const catalogSchemas = Object.fromEntries(schemas.filter(schema => schema.name === 'llmwiki_list_sources' || schema.name === 'llmwiki_list_pages').map(schema => [schema.name, schema]))
       for (const name of ['llmwiki_list_sources', 'llmwiki_list_pages']) {
         const parameters = catalogSchemas[name]?.parameters
         const parameterProperties = parameters?.properties
@@ -790,21 +798,25 @@ describe('built package contract', () => {
   
     export const name = 'llmwiki-release-absent-probe'
     export const inject = ['tools', 'commands', 'systemPrompt']
-    // DSH 0.2.2+ mounts the tool executor as a sibling plugin; assemble() throws until it activates.
-    const assemblePrompt = async ctx => {
+    // DSH 0.2.2 mounts the tool executor, and DSH 0.3 the root tool registry, as a sibling plugin;
+    // prompt assembly and tool listing throw until it activates.
+    const whenToolsAvailable = async read => {
       const deadline = Date.now() + 30000
       for (;;) {
         try {
-          return await ctx.systemPrompt.assemble()
+          return await read()
         } catch (error) {
-          if (error?.name !== 'ToolExecutorUnavailableError' || Date.now() > deadline) throw error
+          if ((error?.name !== 'ToolExecutorUnavailableError' && error?.name !== 'ToolRegistryUnavailableError') || Date.now() > deadline) throw error
           await new Promise(resolve => setTimeout(resolve, 100))
         }
       }
     }
+    const assemblePrompt = ctx => whenToolsAvailable(() => ctx.systemPrompt.assemble())
+    // DSH 0.3 replaced schemas() with the selected root's tool definitions.
+    const toolSchemas = ctx => whenToolsAvailable(() => typeof ctx.tools.schemas === 'function' ? ctx.tools.schemas() : ctx.tools.getAll())
     export async function apply(ctx, config) {
       const agent = { session: { append: () => ({ seq: 0 }) } }
-      const toolNames = ctx.tools.schemas().map(schema => schema.name).filter(name => name.startsWith('llmwiki_')).sort()
+      const toolNames = (await toolSchemas(ctx)).map(schema => schema.name).filter(name => name.startsWith('llmwiki_')).sort()
       const commandNames = ctx.commands.list(agent).map(command => command.name).filter(name => name === 'wiki').sort()
       const promptCount = (await assemblePrompt(ctx)).sections.filter(section => section.name === 'tool:llmwiki').length
       if (ctx.get('llmwiki') !== undefined || toolNames.length !== 0 || commandNames.length !== 0 || promptCount !== 0) throw new Error('llmwiki survived disabled or removed profile state')

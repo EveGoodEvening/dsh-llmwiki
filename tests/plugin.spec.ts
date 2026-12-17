@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Context, Fiber } from '@deepseek-ai/cordis'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
-import { ToolCallId } from '@deepseek-ai/dsh-llm/brand'
+import { ToolCallId } from '@deepseek-ai/dsh-llm'
+import SessionData from '@deepseek-ai/dsh-session-data-persisted'
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime, { validateJsonSchemaValue } from '@deepseek-ai/dsh-tools'
 import type { ToolBatchInput } from '@deepseek-ai/dsh-tools'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -50,23 +52,31 @@ afterEach(async () => {
 
 async function createPluginHarness(config: Parameters<typeof createServiceHarness>[0] = {}) {
   const serviceHarness = await createServiceHarness(config)
+  let sessionDataFiber: Fiber | undefined
+  let projectionsFiber: Fiber | undefined
   let toolsFiber: Fiber | undefined
-  let executorFiber: Fiber | undefined
+  let registryFiber: Fiber | undefined
   let promptFiber: Fiber | undefined
   let adapterFiber: Fiber | undefined
   active.push(async () => {
     await adapterFiber?.dispose()
-    await executorFiber?.dispose()
+    await registryFiber?.dispose()
     await toolsFiber?.dispose()
     await promptFiber?.dispose()
+    await projectionsFiber?.dispose()
+    await sessionDataFiber?.dispose()
     await serviceHarness.dispose()
   })
+  sessionDataFiber = serviceHarness.ctx.plugin(SessionData)
+  await sessionDataFiber.await()
+  projectionsFiber = serviceHarness.ctx.plugin(SessionProjections)
+  await projectionsFiber.await()
   promptFiber = serviceHarness.ctx.plugin(SystemPrompt, {})
   await promptFiber.await()
   toolsFiber = serviceHarness.ctx.plugin(ToolRuntime)
   await toolsFiber.await()
-  executorFiber = serviceHarness.ctx.plugin(NativeToolExecutor)
-  await executorFiber.await()
+  registryFiber = serviceHarness.ctx.plugin(NativeToolRegistry)
+  await registryFiber.await()
   adapterFiber = serviceHarness.ctx.inject(['tools', 'systemPrompt', 'llmwiki'], (ctx: Context) => {
     registerLlmWikiPrompt(ctx)
     registerLlmWikiTools(ctx)
@@ -154,7 +164,7 @@ async function runCommand(
 describe('llmwiki tools', () => {
   it('registers exactly nine tools and exercises the complete workflow through the real registry', async () => {
     const harness = await createPluginHarness({ maxResults: 1, maxSnippetBytes: 64, maxSourceBytes: 1024, maxPageBytes: 2048 })
-    expect(harness.ctx.tools.schemas().map(schema => schema.name)).toEqual(TOOL_REGISTRATION_ORDER)
+    expect(harness.ctx.tools.getAll().map(schema => schema.name)).toEqual(TOOL_REGISTRATION_ORDER)
     expect([...TOOL_REGISTRATION_ORDER].sort()).toEqual(TOOL_NAMES)
 
     const initial = await invoke(harness.ctx, 'llmwiki_status', { ignored: 'cannot affect behavior' })
@@ -232,7 +242,7 @@ describe('llmwiki tools', () => {
     const lint = await invoke(harness.ctx, 'llmwiki_lint', {})
     expect(lint).toMatchObject({ errorCount: 0 })
 
-    for (const schema of harness.ctx.tools.schemas()) {
+    for (const schema of harness.ctx.tools.getAll()) {
       const definition = harness.ctx.tools.get(schema.name)
       expect(definition).toBeDefined()
       const value = schema.name === 'llmwiki_status' ? initial
@@ -448,7 +458,7 @@ describe('llmwiki tools', () => {
     await expect(stat(harness.root)).rejects.toMatchObject({ code: 'ENOENT' })
     const source = await harness.service.addSource({ name: 'CAS', content: 'CAS evidence' })
     const input = { id: 'cas', title: 'CAS', summary: 'CAS', sources: [source.id], body: '# Initial' }
-    const schema = harness.ctx.tools.schemas().find(candidate => candidate.name === 'llmwiki_upsert_page')!.parameters
+    const schema = harness.ctx.tools.getAll().find(candidate => candidate.name === 'llmwiki_upsert_page')!.parameters
     expect(schema.required).toContain('expectedSha256')
     expect(validateJsonSchemaValue(schema, { ...input, expectedSha256: null })).toEqual([])
     expect(validateJsonSchemaValue(schema, input)).not.toEqual([])
@@ -480,7 +490,7 @@ describe('llmwiki tools', () => {
 
   it('declares every supported parameter and rejects invalid values in every parameter category', async () => {
     const harness = await createPluginHarness()
-    const schemas = Object.fromEntries(harness.ctx.tools.schemas().map(schema => [schema.name, schema.parameters]))
+    const schemas = Object.fromEntries(harness.ctx.tools.getAll().map(schema => [schema.name, schema.parameters]))
     expect(Object.fromEntries(Object.entries(schemas).map(([name, schema]) => [name, Object.keys(schema.properties ?? {}).sort()]))).toEqual({
       llmwiki_add_source: ['content', 'mediaType', 'name', 'origin'],
       llmwiki_lint: [],
@@ -622,14 +632,14 @@ describe('llmwiki tools', () => {
   it('removes and remounts all lifecycle-owned registrations', async () => {
     const harness = await createPluginHarness()
     await harness.adapterFiber.dispose()
-    expect(harness.ctx.tools.schemas()).toEqual([])
+    expect(harness.ctx.tools.getAll()).toEqual([])
     expect((await harness.ctx.systemPrompt.assemble()).sections.some(section => section.name === 'tool:llmwiki')).toBe(false)
     const remount = harness.ctx.inject(['tools', 'systemPrompt', 'llmwiki'], (ctx: Context) => {
       registerLlmWikiPrompt(ctx)
       registerLlmWikiTools(ctx)
     })
     await remount.await()
-    expect(harness.ctx.tools.schemas().map(schema => schema.name)).toEqual(TOOL_REGISTRATION_ORDER)
+    expect(harness.ctx.tools.getAll().map(schema => schema.name)).toEqual(TOOL_REGISTRATION_ORDER)
     expect((await harness.ctx.systemPrompt.assemble()).sections.filter(section => section.name === 'tool:llmwiki')).toHaveLength(1)
   })
 })
@@ -643,19 +653,19 @@ describe('complete plugin HMR lifecycle', () => {
     const target = commandAgent()
 
     expect(harness.ctx.llmwiki).toBeDefined()
-    expect(harness.ctx.tools.schemas().map(schema => schema.name)).toEqual(TOOL_REGISTRATION_ORDER)
+    expect(harness.ctx.tools.getAll().map(schema => schema.name)).toEqual(TOOL_REGISTRATION_ORDER)
     expect((await harness.ctx.systemPrompt.assemble()).sections.filter(section => section.name === LLMWIKI_PROMPT_SECTION)).toHaveLength(1)
     expect(harness.ctx.commands.list(target.agent).filter(command => command.name === 'wiki')).toHaveLength(1)
 
     await pluginFiber.dispose()
     expect(harness.ctx.llmwiki).toBeUndefined()
-    expect(harness.ctx.tools.schemas()).toEqual([])
+    expect(harness.ctx.tools.getAll()).toEqual([])
     expect((await harness.ctx.systemPrompt.assemble()).sections.some(section => section.name === LLMWIKI_PROMPT_SECTION)).toBe(false)
     expect(harness.ctx.commands.list(target.agent).filter(command => command.name === 'wiki')).toHaveLength(0)
 
     await mountSourcePlugin(harness)
     expect(harness.ctx.llmwiki).toBeDefined()
-    expect(harness.ctx.tools.schemas().map(schema => schema.name)).toEqual(TOOL_REGISTRATION_ORDER)
+    expect(harness.ctx.tools.getAll().map(schema => schema.name)).toEqual(TOOL_REGISTRATION_ORDER)
     expect((await harness.ctx.systemPrompt.assemble()).sections.filter(section => section.name === LLMWIKI_PROMPT_SECTION)).toHaveLength(1)
     expect(harness.ctx.commands.list(target.agent).filter(command => command.name === 'wiki')).toHaveLength(1)
   })

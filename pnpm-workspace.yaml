@@ -6,6 +6,3 @@ minimumReleaseAgeExclude:
 
 allowBuilds:
   'esbuild@0.28.2': true
-
-overrides:
-  'zod@^4': 4.6.6

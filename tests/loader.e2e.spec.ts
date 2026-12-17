@@ -60,8 +60,10 @@ async function createHarness(): Promise<CordisHarness> {
 
 async function mountDependencies(harness: CordisHarness): Promise<void> {
   await Promise.all([
+    harness.loader.create({ name: '@deepseek-ai/dsh-session-data-persisted' }),
+    harness.loader.create({ name: '@deepseek-ai/dsh-session-projection' }),
     harness.loader.create({ name: '@deepseek-ai/dsh-tools' }),
-    harness.loader.create({ name: '@deepseek-ai/dsh-tool-executor-native' }),
+    harness.loader.create({ name: '@deepseek-ai/dsh-tool-registry-native' }),
     harness.loader.create({ name: '@deepseek-ai/dsh-commands' }),
     harness.loader.create({ name: '@deepseek-ai/dsh-system-prompt' }),
   ])
@@ -87,7 +89,7 @@ describe('real Loader composition from the scoped package specifier', () => {
     await mountDependencies(harness)
     await pending
     await harness.loader.await()
-    expect(harness.ctx.tools.schemas().map(schema => schema.name)).toEqual(TOOL_NAMES)
+    expect(harness.ctx.tools.getAll().map(schema => schema.name)).toEqual(TOOL_NAMES)
 
     const status = await invoke(harness.ctx, 'llmwiki_status', { irrelevant: true })
     expect(status).toEqual({
@@ -161,9 +163,9 @@ describe('real Loader composition from the scoped package specifier', () => {
     const before = await hashTree(harness.root)
 
     await harness.loader.resolve(id).update({ disabled: true })
-    expect(harness.ctx.tools.schemas()).toEqual([])
+    expect(harness.ctx.tools.getAll()).toEqual([])
     await harness.loader.resolve(id).update({ disabled: false })
-    expect(harness.ctx.tools.schemas().map(schema => schema.name)).toEqual(TOOL_NAMES)
+    expect(harness.ctx.tools.getAll().map(schema => schema.name)).toEqual(TOOL_NAMES)
     expect((await harness.ctx.systemPrompt.assemble()).sections.filter(section => section.name === 'tool:llmwiki')).toHaveLength(1)
     expect(await invoke(harness.ctx, 'llmwiki_read_page', { id: 'alpha' })).toEqual({
       id: 'alpha',
@@ -174,9 +176,9 @@ describe('real Loader composition from the scoped package specifier', () => {
 
     harness.loader.remove(id)
     await harness.loader.await()
-    expect(harness.ctx.tools.schemas()).toEqual([])
+    expect(harness.ctx.tools.getAll()).toEqual([])
     await harness.loader.create({ name: '@evegoodevening/dsh-llmwiki', config: { root: harness.root } })
-    expect(harness.ctx.tools.schemas().map(schema => schema.name)).toEqual(TOOL_NAMES)
+    expect(harness.ctx.tools.getAll().map(schema => schema.name)).toEqual(TOOL_NAMES)
     expect((await harness.ctx.systemPrompt.assemble()).sections.filter(section => section.name === 'tool:llmwiki')).toHaveLength(1)
     expect(await hashTree(harness.root)).toBe(before)
   }, 120_000)
@@ -188,8 +190,10 @@ describe('real Loader composition from the scoped package specifier', () => {
     await Promise.resolve()
     expect(harness.ctx.llmwiki).toBeUndefined()
     await Promise.all([
+      harness.loader.create({ name: '@deepseek-ai/dsh-session-data-persisted' }),
+      harness.loader.create({ name: '@deepseek-ai/dsh-session-projection' }),
       harness.loader.create({ name: '@deepseek-ai/dsh-tools' }),
-      harness.loader.create({ name: '@deepseek-ai/dsh-tool-executor-native' }),
+      harness.loader.create({ name: '@deepseek-ai/dsh-tool-registry-native' }),
       harness.loader.create({ name: '@deepseek-ai/dsh-commands' }),
     ])
     expect(harness.ctx.llmwiki).toBeUndefined()
@@ -201,12 +205,12 @@ describe('real Loader composition from the scoped package specifier', () => {
     await harness.loader.await()
     expect(harness.ctx.llmwiki).toBeUndefined()
     expect(harness.ctx.systemPrompt).toBeUndefined()
-    expect(harness.ctx.tools?.schemas() ?? []).toEqual([])
+    expect(harness.ctx.tools?.getAll() ?? []).toEqual([])
     await harness.loader.create({ name: '@deepseek-ai/dsh-system-prompt' })
     await harness.loader.await()
     expect(harness.ctx.llmwiki).toBeDefined()
     expect((await harness.ctx.systemPrompt.assemble()).sections.filter(section => section.name === 'tool:llmwiki')).toHaveLength(1)
-    expect(harness.ctx.tools.schemas().map(schema => schema.name)).toEqual(TOOL_NAMES)
+    expect(harness.ctx.tools.getAll().map(schema => schema.name)).toEqual(TOOL_NAMES)
   }, 120_000)
 
   it('reports invalid package compositions without activating them and still permits valid entries', async () => {
@@ -225,7 +229,7 @@ describe('real Loader composition from the scoped package specifier', () => {
       await expect(harness.loader.create({ name: 'node:fs' })).rejects.toBeInstanceOf(Error)
       expect(harness.ctx.llmwiki).toBeUndefined()
       await mountComposition(harness)
-      expect(harness.ctx.tools.schemas().map(schema => schema.name)).toEqual(TOOL_NAMES)
+      expect(harness.ctx.tools.getAll().map(schema => schema.name)).toEqual(TOOL_NAMES)
       expect(await invoke(harness.ctx, 'llmwiki_status', {})).toMatchObject({ initialized: false })
     } finally {
       await disposeExporter()
