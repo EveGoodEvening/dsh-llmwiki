@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.0.7] - 2026-12-17
+
 ### Added
 
 - Add DSH `0.3.x` peer support (`>=0.3.0-rc.3 <0.4.0-0`) on the five DSH service peers and Cordis `>=4.2.1 <4.3.0-0`, retaining every existing peer clause. npm's strict semver accepts `0.3.0-rc.3` and later `0.3.0-*` prereleases through the new range without an extra exact entry. Add a native-dependency `0.3.0-rc.3` packed-profile lifecycle row with strict standalone peer/type and physical-peer identity checks.
