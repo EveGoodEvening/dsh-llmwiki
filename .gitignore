@@ -27,6 +27,7 @@ Thumbs.db
 Desktop.ini
 .vscode/
 .idea/
+.omp/
 *.swp
 *.swo
 *~
