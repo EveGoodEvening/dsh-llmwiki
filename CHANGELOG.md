@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Admit Cordis `>=4.3.0 <4.4.0-0` and DSH `>=0.4.0-rc.1 <0.5.0-0` on all five service peers while retaining the existing ranges. Use DSH `0.4.0-rc.1` with Cordis `4.3.0`, Loader and Include `1.3.0`, and Schemastery `3.21.0`. DSH `0.3.0-rc.5` still requires Cordis `~4.2.1`. Both hosts now have native packed-profile and strict consumer regression tests.
+- Read the checkout version when installing a local tarball in the README and packed demo.
+
 ## [0.0.7] - 2026-12-17
 
 ### Added

@@ -16,10 +16,12 @@
 
 | DSH（`@deepseek-ai/dsh`） | Cordis（`@deepseek-ai/cordis`） | 状态 |
 | --- | --- | --- |
-| **`0.3.0-rc.3`** | **`4.2.1`** | **推荐**（已测试） |
-| 更新的 `0.3.x`（`>=0.3.0-rc.3 <0.4.0-0`） | 必须同时满足宿主和插件的对等依赖 | DSH 服务版本由范围接纳；未逐一测试 |
+| **`0.4.0-rc.1`** | **`4.3.0`** | **推荐**（已测试） |
+| 更新的 `0.4.x`（`>=0.4.0-rc.1 <0.5.0-0`） | 必须同时满足宿主和插件的对等依赖 | 版本范围允许，未逐一测试 |
+| `0.3.0-rc.3`、`0.3.0-rc.5` | `4.2.1` | 支持 |
+| 其他 `0.3.x`（`>=0.3.0-rc.3 <0.4.0-0`） | 必须同时满足宿主和插件的对等依赖 | 版本范围允许，未逐一测试 |
 | `0.2.2-rc.1` | `4.1.0` | 支持 |
-| 更新的 `0.2.x`（`>=0.2.1-rc.5 <0.3.0-0`） | 必须同时满足宿主和插件的对等依赖 | DSH 服务版本由范围接纳；未逐一测试 |
+| 其他 `0.2.x`（`>=0.2.1-rc.5 <0.3.0-0`） | 必须同时满足宿主和插件的对等依赖 | 版本范围允许，未逐一测试 |
 | `0.2.1-rc.5` | `4.0.5` | 支持 |
 | `0.2.1-rc.2` | `4.0.5` | 支持 |
 | `0.2.0-rc.2` | `4.0.4` 或 `4.0.5` | 支持 |
@@ -27,12 +29,13 @@
 | `0.1.1-rc.2` | `4.0.1` | 支持的旧版本 |
 | `0.1.0-rc.6` | `4.0.1` | 支持的旧版本 |
 
-- **Node.js：** `^22.23.4 || ^24.22.1 || >=26.12.1`。CI 固定使用 `24.22.3`；不支持更早的 24.x 和 23/25 系列。DSH `0.3.0-rc.3` 自身要求 Node `^24.22.3 || >=26.13.1`，DSH `0.2.2-rc.1` 要求 Node `>=24.9.0`，因此推荐宿主至少应使用 Node `24.22.3`；Node 22 仅适用于保留的旧宿主。发布及打包探针使用 npm `12.2.1`，依赖管理仍使用下述 pnpm。
+- 插件支持 Node.js `^22.23.4 || ^24.22.1 || >=26.12.1`。DSH `0.3.0-rc.3`、`0.3.0-rc.5` 和 `0.4.0-rc.1` 要求 `^24.22.3 || >=26.13.1`。DSH `0.2.2-rc.1` 要求 Node `>=24.9.0`。CI 使用 Node `24.22.3` 和 npm `12.2.1` 进行发布和打包检查。
 - **pnpm：** `11.7.0`，执行 `dsh plugin` 和开发时需确保其位于 `PATH` 中。
 - 使用相互兼容的同一系列 DSH 服务，不要混用不同的候选发布版本。`0.1.0-rc.6` 宿主会将其五个 DSH 服务对等依赖解析为 `0.1.0-rc.8`；表中其他宿主使用与自身版本相同的服务。
-- **对等依赖版本范围。** 旧宿主以精确版本列出；DSH 准入检查和 pnpm 还会匹配 `>=0.2.1-rc.5 <0.3.0-0` 和 `>=0.3.0-rc.3 <0.4.0-0` 范围内的预发布版本。精确的 `0.2.2-rc.1` 条目用于支持 npm 的严格 semver，否则它会排除下界补丁系列以外的预发布版本；npm 通过新范围接受 `0.3.0-rc.3` 及之后的 `0.3.0-*` 预发布版本和稳定的 `0.3.x`，而 `0.3.1-rc.1` 等新的预发布系列仍需为 npm 消费者显式添加条目。Cordis 支持范围为 `4.0.1 || >=4.0.4 <4.1.0-0 || 4.1.0 || >=4.2.1 <4.3.0-0`；`4.0.2`/`4.0.3` 和 `4.2.0` 仍被排除，未声明支持之后的 `4.1.x` 版本。定时兼容性监控测试 npm `latest`，失败时创建 issue；不单独监控 `alpha`/`next` 标签。DSH `0.4.0` 及以上版本需要显式更新。
-- Cordis `4.2.1` 需要 Loader `~1.2.1` 和 Include `~1.2.1`；保留的 Cordis `4.1.0` 系列使用 Loader `~1.1.0` 和 Include `~1.1.0`，Cordis `4.0.5` 使用 Loader `~1.0.6` 和 Include `~1.0.10`。请一并更新宿主的配套依赖，不要将新版 Cordis 强行搭配旧版配套包。
-- 直接通过 Cordis 加载时，还需要 DSH 的 `tools`、`commands` 和 `systemPrompt` 服务，以及一份共享的 `@deepseek-ai/schemastery@^3.18.1` 安装（推荐宿主使用 `3.20.1`）。DSH `0.2.2-rc.1` 还需要宿主选择工具执行器；`tools` 不再接受 `mode: native`。DSH `0.3.0-rc.3` 以宿主选择的根工具注册表（如 `dsh-tool-registry-native`）取代该执行器，其 `systemPrompt` 需要 `sessionProjections` 服务，而该服务又需要 `sessionData` 提供者。参见[对等依赖版本范围](package.json)和[独立加载示例](examples/README.md)。
+- DSH 准入检查和 pnpm 接受[声明的服务版本范围](package.json)内的预发布版本。npm 接受范围内的稳定版本。对于预发布版本，主版本号、次版本号和补丁号必须与范围中显式列出的预发布版本一致。例如，npm 在 `>=0.4.0-rc.1 <0.5.0-0` 范围内接受 `0.4.0-rc.2`，但 `0.4.1-rc.1` 需要单独列出。这也是显式列出 `0.2.2-rc.1` 的原因。DSH `0.5.0` 及其预发布版本均在支持范围之外。
+- Cordis 对等依赖范围为 `4.0.1 || >=4.0.4 <4.1.0-0 || 4.1.0 || >=4.2.1 <4.3.0-0 || >=4.3.0 <4.4.0-0`，不包括 `4.0.2`、`4.0.3`、`4.1.0` 之后的 `4.1.x` 和 `4.2.0`。
+- **请使用与宿主匹配的 Cordis 和配套依赖。** DSH `0.4.0-rc.1` 使用 Cordis `~4.3.0`，Loader 和 Include 均为 `~1.3.0`。DSH `0.3.0-rc.3` 和 `0.3.0-rc.5` 使用 Cordis `~4.2.1`，Loader 和 Include 均为 `~1.2.1`。在这些旧宿主上强制使用 Cordis `4.3.0` 会导致对等依赖冲突。Cordis `4.1.0` 使用 Loader 和 Include `~1.1.0`，Cordis `4.0.5` 使用 Loader `~1.0.6` 和 Include `~1.0.10`。
+- 直接通过 Cordis 加载时，还需要 DSH 的 `tools`、`commands` 和 `systemPrompt` 服务，以及一份共享的 `@deepseek-ai/schemastery@^3.18.1` 安装（推荐宿主使用 `3.21.0`）。DSH `0.2.2-rc.1` 需要宿主选择工具执行器，因为 `tools` 不再接受 `mode: native`。DSH `0.3` 和 `0.4` 使用宿主选择的根工具注册表（如 `dsh-tool-registry-native`）。其 `systemPrompt` 服务需要 `sessionProjections` 和 `sessionData` 提供者。参见[对等依赖版本范围](package.json)和[独立加载示例](examples/README.md)。
 
 [package.json](package.json) 中的插件版本独立于上表中的 DSH 和依赖版本。
 
@@ -40,15 +43,16 @@
 
 请使用 **`@evegoodevening/dsh-llmwiki`**。不带作用域的 `dsh-llmwiki` 包属于另一个项目。
 
-在当前检出的仓库中打包并安装 `0.0.5`，同时确保受支持的 DSH 宿主位于 `PATH` 中（以下以 `web` profile 为例）：
+要将本地构建的包安装到 `web` profile，请确保受支持的 DSH 宿主位于 `PATH` 中，然后在仓库根目录运行以下命令。
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm pack
-dsh plugin --profile web add ./evegoodevening-dsh-llmwiki-0.0.5.tgz
+VERSION=$(node -p "require('./package.json').version")
+dsh plugin --profile web add "./evegoodevening-dsh-llmwiki-$VERSION.tgz"
 ```
 
-当该包在 npm 上可用时，等效的仓库安装命令为 `dsh plugin --profile web add @evegoodevening/dsh-llmwiki@latest`。
+要从 npm 安装，请运行 `dsh plugin --profile web add @evegoodevening/dsh-llmwiki@latest`。
 
 安装后插件仍处于**禁用**状态：随包补丁为空。启用时，将以下内容合并到 profile 的 `$DSH_HOME/profiles/web/cordis.patch.yml` 中。保留已有补丁；如果文件只有 `[]`，则用以下列表替换该空列表。只插入一次 `llmwiki`，并将示例 `root` 替换为自己的可写绝对路径。普通 YAML 不会展开 `$HOME`。
 
@@ -164,9 +168,9 @@ pnpm run smoke
 
 Linux 单元测试套件中的只读 tmpfs 测试需要 root 权限和挂载命名空间能力。E2E 会先构建，再在受支持的宿主版本矩阵中测试打包后的包；请与其他构建分开运行，因为它会临时隐藏共享的仓库检出路径。常规 smoke 使用下述开发基线。
 
-开发基线为 DSH `0.3.0-rc.3`、Cordis `4.2.1`、Loader `1.2.1`、Schemastery `3.20.1` 和 `node-addon-require-builtin` `0.1.10`。当前开发测试和 smoke 加载内存模式的 `dsh-session-data-persisted` 提供者、`dsh-session-projection` 以及 `dsh-tool-registry-native` 根注册表（取代已停用的 `dsh-tool-executor-native`），使用批量工具 API，并通过 `ctx.tools.getAll()` 列出工具。插件自身不选择宿主注册表。旧宿主支持保持不变；独立的 agent-smoke 运行器保留其旧版 DSH `0.1.1-rc.2` 依赖闭包，仅增加安全覆盖。固定的 `0.2.1-rc.2`、`0.2.1-rc.5`、`0.2.2-rc.1` 和 `0.3.0-rc.3` E2E 用例使用宿主原生依赖和严格的独立消费者检查，与滚动的最新版探测相互独立。
+开发基线为 DSH `0.4.0-rc.1`、Cordis `4.3.0`、Loader `1.3.0`、Schemastery `3.21.0` 和 `node-addon-require-builtin` `0.1.10`。测试和 smoke 加载内存模式的 `dsh-session-data-persisted`、`dsh-session-projection` 和 `dsh-tool-registry-native`。宿主负责选择注册表。独立的 agent-smoke 运行器保留 DSH `0.1.1-rc.2` 依赖。从 `0.2.1-rc.2` 起的固定 E2E 用例使用宿主原生依赖并对独立消费者执行严格检查，与滚动的最新版探测相互独立。
 
-- **上游兼容性：** `pnpm run check:compatibility` 分别检查使用原生依赖的最新版 DSH，以及强制使用最新版 Cordis 的情况。临时宿主和消费者项目沿用仓库的 `@deepseek-ai/*` 最低发布年龄例外，使新发布的配套包能够一起解析；其他依赖的发布年龄设置保持不变。此检查需要联网，但不调用模型；它验证对等依赖兼容性和运行时行为，不将版本范围匹配视为兼容性证明。参见[定时工作流](.github/workflows/compatibility.yml)。
+- `pnpm run check:compatibility` 先使用最新版 DSH 的原生依赖进行测试，再仅将 Cordis 强制切换到 `latest`。第二项检查可以发现上游包之间的对等依赖冲突。两项检查均安装打包后的插件，验证独立消费者和 profile 的实际行为，全程不调用模型。临时项目沿用仓库对 `@deepseek-ai/*` 的最低发布年龄例外。[定时工作流](.github/workflows/compatibility.yml)跟踪 npm `latest`，失败时会创建 issue。
 - **真实智能体 smoke：** 设置 `DEEPSEEK_API_KEY`、`LLMWIKI_AGENT_SMOKE_MODEL` 和 `LLMWIKI_AGENT_SMOKE_NETWORK=allow`，然后运行 `pnpm run smoke:agent`。这项独立且需要凭据的检查使用固定的 DSH `0.1.1-rc.2` 运行器；离线检查不能证明模型行为。
 - **发布：** [发布工作流](.github/workflows/publish.yml)使用 npm Trusted Publishing，针对与 `package.json` 版本匹配的 `v*` 标签执行发布。
 

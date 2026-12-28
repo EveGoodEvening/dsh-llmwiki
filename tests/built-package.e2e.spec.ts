@@ -82,6 +82,8 @@ const profileCases: { dshVersion: string; pinnedVersion?: (typeof PINNED_DSH_VER
     { dshVersion: '0.2.1-rc.5' },
     { dshVersion: '0.2.2-rc.1' },
     { dshVersion: '0.3.0-rc.3' },
+    { dshVersion: '0.3.0-rc.5' },
+    { dshVersion: '0.4.0-rc.1' },
   ]
   : [{ dshVersion: compatibilityDshVersion }]
 

@@ -8,7 +8,7 @@ The runnable demo exercises the deterministic, model-free storage/retrieval and 
 
 **Compatibility boundary:** use the supported DSH/Cordis combinations in the [README](../README.md#requirements). Host and dependency versions are independent of the plugin version. Packed Loader/profile checks are model-free integration evidence, not registry-publication or real-model proof; do not infer compatibility with future DSH tags or mixed service families.
 
-The **direct standalone Loader demo below uses the legacy `0.1.0-rc.6` service family/Cordis `4.0.1`/Loader `1.0.2` exercised by the packed direct-Loader E2E**, not a direct current-host bootstrap. A top-level `@deepseek-ai/dsh@0.1.0-rc.6` profile instead resolves its services to `0.1.0-rc.8`. Schemastery is a host peer `^3.18.1`: use one shared host-compatible schema installation, not duplicate Schemastery global declarations. This demo packs plugin version `0.0.5` from the checkout without a peer-version bypass.
+The **direct standalone Loader demo below uses the legacy `0.1.0-rc.6` service family/Cordis `4.0.1`/Loader `1.0.2` exercised by the packed direct-Loader E2E**, not a direct current-host bootstrap. A top-level `@deepseek-ai/dsh@0.1.0-rc.6` profile instead resolves its services to `0.1.0-rc.8`. Schemastery is a host peer `^3.18.1`: use one shared host-compatible schema installation, not duplicate Schemastery global declarations. This demo uses the plugin version declared by the checkout.
 
 ## 1. Build, pack, and install from clean directories
 
@@ -19,7 +19,9 @@ Use disk-backed `/var/tmp` for these package archives and installed dependencies
 ```sh
 cd /path/to/dsh-llmwiki
 REPO=$PWD
+VERSION=$(node -p "require('./package.json').version")
 PACK_DIR=/var/tmp/dsh-llmwiki-demo-pack
+TARBALL="$PACK_DIR/evegoodevening-dsh-llmwiki-$VERSION.tgz"
 DEMO_DIR=/var/tmp/dsh-llmwiki-demo
 rm -rf "$PACK_DIR" "$DEMO_DIR"
 mkdir -p "$PACK_DIR" "$DEMO_DIR"
@@ -27,9 +29,9 @@ pnpm run build
 pnpm pack --pack-destination "$PACK_DIR"
 
 cd "$DEMO_DIR"
-printf '%s\n' '{"private":true,"type":"module"}' > package.json
+printf '%s\n' '{"private":true,"type":"module","packageManager":"pnpm@11.7.0"}' > package.json
 pnpm add --ignore-scripts \
-  "$PACK_DIR/evegoodevening-dsh-llmwiki-0.0.5.tgz" \
+  "$TARBALL" \
   @deepseek-ai/cordis@4.0.1 \
   @deepseek-ai/cordis-plugin-loader@1.0.2 \
   @deepseek-ai/dsh-brand@0.1.0-rc.6 \
@@ -150,10 +152,10 @@ Expected facts from the first enabled run (timestamps and scores are not prescri
 
 ## dsh profile flow: explicit activation required
 
-The packed package is installed as a profile bundle through `dsh.bundle.patch`, but that bundled patch is intentionally empty: installation alone does not mount llmwiki or expose its host-write capability. This example assumes an already-configured profile using a supported host and the still-present plugin `0.0.5` checkout tarball. Pin `@deepseek-ai/dsh@0.3.0-rc.3` for the recommended host, using Node `24.22.3` or newer as listed in the README. Install through the dsh profile manager:
+The package declares `dsh.bundle.patch` with an empty patch, so installation alone leaves llmwiki disabled. Use a configured profile and the `TARBALL` variable from step 1 in the same shell. The recommended host is `@deepseek-ai/dsh@0.4.0-rc.1` with its native Cordis `4.3.0` dependencies and a [supported Node version](../README.md#requirements).
 
 ```sh
-dsh plugin --profile web add --ignore-scripts /var/tmp/dsh-llmwiki-demo-pack/evegoodevening-dsh-llmwiki-0.0.5.tgz
+dsh plugin --profile web add --ignore-scripts "$TARBALL"
 ```
 
 Merge the following into `$DSH_HOME/profiles/web/cordis.patch.yml`, preserving any existing patches. Replace a standalone `[]` with this list, insert `llmwiki` only once, and set `root` to a writable absolute path. Plain YAML does not expand shell variables such as `$HOME`.
@@ -188,7 +190,7 @@ Once the profile demonstration is finished, remove the disposable demo and pack 
 rm -rf /var/tmp/dsh-llmwiki-demo /var/tmp/dsh-llmwiki-demo-pack
 ```
 
-For an executable packed current-host profile proof rather than the legacy standalone example, run `pnpm exec vitest run --config vitest.e2e.config.ts tests/built-package.e2e.spec.ts -t '0.3.0-rc.3'` on a supported Node version with npm 12.2.1 and pnpm 11.7.0. This row uses native host dependencies and a strict standalone consumer. The full serialized eight-host matrix is `pnpm run test:e2e`; neither calls a model.
+To test the recommended host with its native dependencies and a strict standalone consumer, run `pnpm exec vitest run --config vitest.e2e.config.ts tests/built-package.e2e.spec.ts -t '0.4.0-rc.1'` from the checkout with npm 12.2.1 and pnpm 11.7.0. `pnpm run test:e2e` runs all ten hosts serially. Both commands are model-free.
 
 ## Fixture identity
 
